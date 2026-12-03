@@ -1,0 +1,140 @@
+<Window x:Class="UnityProjectLauncher.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:views="clr-namespace:UnityProjectLauncher.App.Views"
+        xmlns:wizardViews="clr-namespace:UnityProjectLauncher.App.Views.Wizard"
+        xmlns:viewModels="clr-namespace:UnityProjectLauncher.App.ViewModels"
+        xmlns:wizardViewModels="clr-namespace:UnityProjectLauncher.App.ViewModels.Wizard"
+        mc:Ignorable="d"
+        Title="{Binding ApplicationTitle}"
+        Height="740"
+        Width="1160"
+        MinHeight="480"
+        MinWidth="780"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type viewModels:HomeViewModel}">
+            <views:HomeView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewModels:NewProjectHubViewModel}">
+            <views:NewProjectHubView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type wizardViewModels:NewProjectWizardViewModel}">
+            <wizardViews:NewProjectWizardView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type wizardViewModels:GitHubProjectWizardViewModel}">
+            <wizardViews:GitHubProjectWizardView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewModels:EditorsViewModel}">
+            <views:EditorsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewModels:SettingsViewModel}">
+            <views:SettingsView />
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="212" MinWidth="196" MaxWidth="240" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource SidebarBackgroundBrush}"
+                BorderBrush="{DynamicResource AppBorderBrush}"
+                BorderThickness="0,0,1,0">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top" Margin="16,18,16,10">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="22"
+                                Height="22"
+                                CornerRadius="5"
+                                Background="{DynamicResource AccentBrush}"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="U"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="White"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Unity Launcher"
+                                   Margin="10,0,0,0"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PrimaryTextBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock DockPanel.Dock="Top"
+                           Text="Workspace"
+                           Margin="20,10,16,6"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource MutedTextBrush}" />
+
+                <ItemsControl ItemsSource="{Binding NavigationItems}"
+                              Margin="0,0,0,12"
+                              KeyboardNavigation.TabNavigation="Local">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <RadioButton Style="{StaticResource NavButtonStyle}"
+                                         GroupName="MainNavigation"
+                                         IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                         Command="{Binding DataContext.NavigateToCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                         CommandParameter="{Binding Key}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding IconGlyph}"
+                                               FontFamily="Segoe MDL2 Assets"
+                                               FontSize="14"
+                                               Width="16"
+                                               TextAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,10,0" />
+                                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
+        </Border>
+
+        <!-- Main content -->
+        <Grid Grid.Column="1" Background="{DynamicResource ContentBackgroundBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0"
+                    Padding="28,18,28,16"
+                    BorderBrush="{DynamicResource AppBorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    Background="{DynamicResource ContentBackgroundBrush}">
+                <TextBlock Text="{Binding CurrentPageTitle}"
+                           FontSize="15"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource PrimaryTextBrush}" />
+            </Border>
+
+            <ScrollViewer Grid.Row="1"
+                          Style="{StaticResource QuietScrollViewer}"
+                          Padding="28,22,28,28">
+                <ContentControl Content="{Binding CurrentViewModel}"
+                                MaxWidth="960"
+                                HorizontalAlignment="Left"
+                                HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Stretch" />
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>

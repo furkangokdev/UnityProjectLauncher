@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/UnityProjectLauncher.App/UnityProjectLauncher.App.csproj" />
+    <Project Path="src/UnityProjectLauncher.Core/UnityProjectLauncher.Core.csproj" />
+    <Project Path="src/UnityProjectLauncher.Infrastructure/UnityProjectLauncher.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/UnityProjectLauncher.Tests/UnityProjectLauncher.Tests.csproj" />
+  </Folder>
+</Solution>

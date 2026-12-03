@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Authors>UnityProjectLauncher</Authors>
+    <Company>UnityProjectLauncher</Company>
+    <Product>UnityProjectLauncher</Product>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,89 @@
+<UserControl x:Class="UnityProjectLauncher.App.Views.NewProjectHubView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:converters="clr-namespace:UnityProjectLauncher.App.Converters"
+             xmlns:wizardViews="clr-namespace:UnityProjectLauncher.App.Views.Wizard"
+             xmlns:wizardViewModels="clr-namespace:UnityProjectLauncher.App.ViewModels.Wizard"
+             mc:Ignorable="d"
+             d:DesignHeight="720"
+             d:DesignWidth="880">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <converters:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisibility" />
+        <DataTemplate DataType="{x:Type wizardViewModels:GitHubProjectWizardViewModel}">
+            <wizardViews:GitHubProjectWizardView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type wizardViewModels:NewProjectWizardViewModel}">
+            <wizardViews:NewProjectWizardView />
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <StackPanel Visibility="{Binding IsEntryMode, Converter={StaticResource BoolToVisibility}}"
+                    MaxWidth="760"
+                    HorizontalAlignment="Left">
+            <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitleStyle}" />
+            <TextBlock Text="{Binding Description}"
+                       Style="{StaticResource PageSubtitleStyle}"
+                       Margin="0,0,0,22"
+                       TextWrapping="Wrap" />
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0"
+                        Padding="18"
+                        Background="{DynamicResource SurfaceBackgroundBrush}"
+                        BorderBrush="{DynamicResource AppBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                    <StackPanel>
+                        <TextBlock Text="Start from GitHub"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryTextBrush}" />
+                        <TextBlock Margin="0,8,0,16"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   Text="Clone an existing repository or create a new project from a GitHub template repository." />
+                        <Button Content="Continue"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                HorizontalAlignment="Left"
+                                Command="{Binding StartFromGitHubCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2"
+                        Padding="18"
+                        Background="{DynamicResource SurfaceBackgroundBrush}"
+                        BorderBrush="{DynamicResource AppBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                    <StackPanel>
+                        <TextBlock Text="Start from Unity"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PrimaryTextBrush}" />
+                        <TextBlock Margin="0,8,0,16"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   Text="Create a new Unity project locally, then optionally initialize Git and connect a GitHub repository." />
+                        <Button Content="Continue"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                HorizontalAlignment="Left"
+                                Command="{Binding StartFromUnityCommand}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+
+        <ContentControl Content="{Binding ActiveWorkflow}"
+                        Visibility="{Binding IsEntryMode, Converter={StaticResource InverseBoolToVisibility}}" />
+    </Grid>
+</UserControl>
