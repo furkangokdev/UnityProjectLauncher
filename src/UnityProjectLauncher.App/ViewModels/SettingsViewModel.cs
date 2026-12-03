@@ -223,7 +223,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [RelayCommand]
     private void CheckForUpdates() =>
-        _externalApplicationService.OpenUrl("https://github.com/gokfurkan/UnityProjectLauncher/releases");
+        _externalApplicationService.OpenUrl("https://github.com/furkangokdev/UnityProjectLauncher/releases");
 
     [RelayCommand]
     private void OpenWingetDocs() =>
