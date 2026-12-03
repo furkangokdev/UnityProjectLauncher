@@ -30,12 +30,7 @@
         </DockPanel>
 
         <UniformGrid Columns="3" Rows="1">
-            <Border Margin="0,0,8,0"
-                    Padding="14,12"
-                    Background="{DynamicResource SurfaceBackgroundBrush}"
-                    BorderBrush="{DynamicResource AppBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8">
+            <Border Margin="0,0,8,0" Style="{StaticResource SurfaceCardStyle}" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="Projects"
                                Style="{StaticResource MutedLabelStyle}"
@@ -48,11 +43,8 @@
             </Border>
 
             <Border Margin="4,0"
+                    Style="{StaticResource SurfaceCardStyle}"
                     Padding="14,12"
-                    Background="{DynamicResource SurfaceBackgroundBrush}"
-                    BorderBrush="{DynamicResource AppBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8"
                     Cursor="Hand"
                     MouseLeftButtonUp="OnEditorsMetricClick">
                 <StackPanel>
@@ -66,12 +58,7 @@
                 </StackPanel>
             </Border>
 
-            <Border Margin="8,0,0,0"
-                    Padding="14,12"
-                    Background="{DynamicResource SurfaceBackgroundBrush}"
-                    BorderBrush="{DynamicResource AppBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8">
+            <Border Margin="8,0,0,0" Style="{StaticResource SurfaceCardStyle}" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="Theme"
                                Style="{StaticResource MutedLabelStyle}"

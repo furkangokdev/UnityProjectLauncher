@@ -22,12 +22,12 @@
 
     <Grid>
         <StackPanel Visibility="{Binding IsEntryMode, Converter={StaticResource BoolToVisibility}}"
-                    MaxWidth="760"
+                    MaxWidth="860"
                     HorizontalAlignment="Left">
             <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitleStyle}" />
             <TextBlock Text="{Binding Description}"
                        Style="{StaticResource PageSubtitleStyle}"
-                       Margin="0,0,0,22"
+                       Margin="0,0,0,24"
                        TextWrapping="Wrap" />
 
             <Grid>
@@ -37,44 +37,68 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0"
-                        Padding="18"
-                        Background="{DynamicResource SurfaceBackgroundBrush}"
-                        BorderBrush="{DynamicResource AppBorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="8">
+                <Border Grid.Column="0" Style="{StaticResource WorkflowChoiceCardStyle}">
                     <StackPanel>
+                        <Border Width="36"
+                                Height="36"
+                                CornerRadius="8"
+                                Background="{DynamicResource AccentMutedBrush}"
+                                HorizontalAlignment="Left"
+                                Margin="0,0,0,14">
+                            <TextBlock Text="G"
+                                       FontSize="15"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
                         <TextBlock Text="Start from GitHub"
-                                   FontSize="16"
+                                   FontSize="17"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryTextBrush}" />
-                        <TextBlock Margin="0,8,0,16"
+                        <TextBlock Margin="0,8,0,8"
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource SecondaryTextBrush}"
-                                   Text="Clone an existing repository or create a new project from a GitHub template repository." />
-                        <Button Content="Continue"
+                                   Text="Sign in, choose a template or repository, then clone into Documents\GitHub." />
+                        <TextBlock Margin="0,0,0,18"
+                                   TextWrapping="Wrap"
+                                   Style="{StaticResource MutedLabelStyle}"
+                                   Text="Best when the project already lives on GitHub or starts from a template." />
+                        <Button Content="Continue with GitHub"
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 HorizontalAlignment="Left"
                                 Command="{Binding StartFromGitHubCommand}" />
                     </StackPanel>
                 </Border>
 
-                <Border Grid.Column="2"
-                        Padding="18"
-                        Background="{DynamicResource SurfaceBackgroundBrush}"
-                        BorderBrush="{DynamicResource AppBorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="8">
+                <Border Grid.Column="2" Style="{StaticResource WorkflowChoiceCardStyle}">
                     <StackPanel>
+                        <Border Width="36"
+                                Height="36"
+                                CornerRadius="8"
+                                Background="{DynamicResource AccentMutedBrush}"
+                                HorizontalAlignment="Left"
+                                Margin="0,0,0,14">
+                            <TextBlock Text="U"
+                                       FontSize="15"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
                         <TextBlock Text="Start from Unity"
-                                   FontSize="16"
+                                   FontSize="17"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryTextBrush}" />
-                        <TextBlock Margin="0,8,0,16"
+                        <TextBlock Margin="0,8,0,8"
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource SecondaryTextBrush}"
-                                   Text="Create a new Unity project locally, then optionally initialize Git and connect a GitHub repository." />
-                        <Button Content="Continue"
+                                   Text="Create a local Unity project first, then optionally add Git and a GitHub remote." />
+                        <TextBlock Margin="0,0,0,18"
+                                   TextWrapping="Wrap"
+                                   Style="{StaticResource MutedLabelStyle}"
+                                   Text="Best for brand-new local projects with editor templates and folder scaffolding." />
+                        <Button Content="Continue with Unity"
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 HorizontalAlignment="Left"
                                 Command="{Binding StartFromUnityCommand}" />

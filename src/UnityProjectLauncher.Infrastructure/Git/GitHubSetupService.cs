@@ -94,7 +94,10 @@ public sealed class GitHubSetupService : IGitHubSetupService
             }
 
             Report(progress, GitHubSetupStage.ConfiguringGit, "Configuring Git…");
-            await _gitService.WriteUnityGitIgnoreAsync(projectPath, cancellationToken).ConfigureAwait(false);
+            await _gitService.WriteUnityGitIgnoreAsync(
+                projectPath,
+                options.GitIgnorePreset,
+                cancellationToken).ConfigureAwait(false);
             Report(progress, GitHubSetupStage.ConfiguringGit, "Wrote Unity .gitignore", "Wrote .gitignore");
 
             if (options.InitializeWithReadme)

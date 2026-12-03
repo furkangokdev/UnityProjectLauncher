@@ -1,12 +1,14 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using UnityProjectLauncher.Core.Models;
 
 namespace UnityProjectLauncher.App.ViewModels.Wizard;
 
-public sealed class GitHubRepositoryItemViewModel
+public sealed partial class GitHubRepositoryItemViewModel : ObservableObject
 {
-    public GitHubRepositoryItemViewModel(GitHubRepositoryInfo repository)
+    public GitHubRepositoryItemViewModel(GitHubRepositoryInfo repository, bool isFavorite = false)
     {
         Repository = repository;
+        IsFavorite = isFavorite;
     }
 
     public GitHubRepositoryInfo Repository { get; }
@@ -25,8 +27,27 @@ public sealed class GitHubRepositoryItemViewModel
 
     public bool IsTemplate => Repository.IsTemplate;
 
-    public string Subtitle =>
-        string.IsNullOrWhiteSpace(Description)
-            ? $"{Owner} · {Visibility}"
-            : $"{Owner} · {Visibility} · {Description}";
+    public bool IsFavorite { get; }
+
+    [ObservableProperty]
+    private bool _isSelected;
+
+    public string Subtitle
+    {
+        get
+        {
+            var bits = new List<string> { Owner, Visibility };
+            if (IsFavorite)
+            {
+                bits.Insert(0, "Favorite");
+            }
+
+            if (!string.IsNullOrWhiteSpace(Description))
+            {
+                bits.Add(Description);
+            }
+
+            return string.Join(" · ", bits);
+        }
+    }
 }

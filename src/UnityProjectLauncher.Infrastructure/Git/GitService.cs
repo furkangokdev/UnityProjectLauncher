@@ -156,13 +156,16 @@ public sealed class GitService : IGitService
         }
     }
 
-    public Task WriteUnityGitIgnoreAsync(string projectPath, CancellationToken cancellationToken = default)
+    public Task WriteUnityGitIgnoreAsync(
+        string projectPath,
+        GitIgnorePreset preset = GitIgnorePreset.UnityStandard,
+        CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var path = Path.Combine(projectPath, ".gitignore");
         if (!File.Exists(path))
         {
-            File.WriteAllText(path, UnityGitIgnoreGenerator.Generate());
+            File.WriteAllText(path, UnityGitIgnoreGenerator.Generate(preset));
         }
 
         return Task.CompletedTask;

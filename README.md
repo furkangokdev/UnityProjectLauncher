@@ -61,3 +61,9 @@ Optional Git/GitHub setup runs after the Unity project is created. Local project
 | GitHub CLI (`gh`) | Auth + remote repository create/push | https://cli.github.com/ |
 
 Sign in with `gh auth login` (browser flow) or the wizard **Sign in with GitHub** button. The app never stores GitHub passwords or personal access tokens. Default remote visibility is **Private**.
+
+GitHub-first projects default to `%USERPROFILE%\Documents\GitHub`. Preferences (default folder, open-after-create targets, `.gitignore` preset, Git LFS default) live in Settings and `%AppData%/UnityProjectLauncher/settings.json`.
+
+### CI
+
+Pull requests and pushes to `main` run `dotnet restore`, `dotnet build`, and `dotnet test` on Windows via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).

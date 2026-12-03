@@ -18,6 +18,8 @@ public sealed class GitSetupOptions
 
     public bool EnableGitLfs { get; set; }
 
+    public GitIgnorePreset GitIgnorePreset { get; set; } = GitIgnorePreset.UnityStandard;
+
     public bool ConfirmOverwriteRemote { get; set; }
 
     /// <summary>

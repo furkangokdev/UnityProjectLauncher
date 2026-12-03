@@ -4,6 +4,11 @@ namespace UnityProjectLauncher.Core.Abstractions;
 
 public interface IGitHubRepositoryService
 {
+    Task<string?> GetReadmePreviewAsync(
+        string fullName,
+        int maxLines = 40,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<GitHubRepositoryInfo>> ListRepositoriesAsync(
         string? search = null,
         CancellationToken cancellationToken = default);

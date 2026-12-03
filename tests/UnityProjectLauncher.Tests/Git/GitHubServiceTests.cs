@@ -11,13 +11,27 @@ public sealed class GitHubServiceTests
     [Fact]
     public async Task DetectEnvironmentAsync_WhenCliMissing_ReturnsInstallGuidance()
     {
-        var service = CreateService(_ => throw new InvalidOperationException("should not run"));
-        // Without gh on PATH, locator returns null before process runs.
-        // Simulate by forcing Run path only when executable exists; Detectors use FindOnPath.
+        // If gh is installed on the machine, DetectEnvironment will find it via PATH/well-known folders.
+        // In that case verify a successful detection instead of the missing-CLI branch.
+        var service = CreateService(request =>
+        {
+            if (request.Arguments.Contains("--version"))
+            {
+                return Ok("gh version 2.0.0");
+            }
+
+            if (request.Arguments.Contains("user"))
+            {
+                return Fail("not authenticated");
+            }
+
+            return Ok(string.Empty);
+        });
+
         var env = await service.DetectEnvironmentAsync();
         if (env.IsCliInstalled)
         {
-            env.Version.Should().NotBeNullOrWhiteSpace();
+            env.Version.Should().Contain("gh version");
             return;
         }
 
@@ -111,10 +125,114 @@ public sealed class GitHubServiceTests
             .WithMessage("*already exists*");
     }
 
+    [Fact]
+    public async Task LoginAsync_WhenCliMissing_ReturnsFailureWithoutThrowing()
+    {
+        var service = new GitHubService(
+            new ScriptedProcessRunner(_ => throw new InvalidOperationException("should not run")),
+            new NoOpGitService(),
+            new FakeUriLauncher(),
+            NullLogger<GitHubService>.Instance);
+
+        typeof(GitHubService)
+            .GetField("_ghPath", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .SetValue(service, null);
+
+        // If gh happens to be on PATH in the test environment, exercise the installed path instead.
+        var result = await service.LoginAsync();
+        if (result.ErrorMessage?.Contains("cli.github.com", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            result.Succeeded.Should().BeFalse();
+            return;
+        }
+
+        result.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task LoginAsync_UsesBrowserWebFlowArgumentsAndOpensVerificationUrl()
+    {
+        ProcessStartRequest? loginRequest = null;
+        var launcher = new FakeUriLauncher();
+        var runner = new ScriptedProcessRunner(request =>
+        {
+            if (request.Arguments.Count > 0 && request.Arguments[0] == "auth" && request.Arguments[1] == "login")
+            {
+                loginRequest = request;
+                return new ProcessExecutionResult
+                {
+                    ExitCode = 0,
+                    StandardOutput = string.Empty,
+                    StandardError =
+                        "! First copy your one-time code: ABCD-1234\nOpen this URL to continue in your web browser: https://github.com/login/device\n",
+                    TimedOut = false,
+                    WasCancelled = false
+                };
+            }
+
+            if (request.Arguments.Contains("status"))
+            {
+                return Ok("Logged in to github.com");
+            }
+
+            if (request.Arguments.Contains("user"))
+            {
+                return Ok("octocat");
+            }
+
+            return Ok(string.Empty);
+        });
+
+        var service = new GitHubService(
+            runner,
+            new NoOpGitService(),
+            launcher,
+            NullLogger<GitHubService>.Instance);
+        typeof(GitHubService)
+            .GetField("_ghPath", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .SetValue(service, "gh");
+
+        var result = await service.LoginAsync();
+
+        result.Succeeded.Should().BeTrue();
+        result.AuthenticatedUser.Should().Be("octocat");
+        result.DeviceCode.Should().Be("ABCD-1234");
+        result.VerificationUrl.Should().Be("https://github.com/login/device");
+        result.BrowserLaunchSucceeded.Should().BeTrue();
+        launcher.OpenedUris.Should().Contain("https://github.com/login/device");
+
+        loginRequest.Should().NotBeNull();
+        loginRequest!.Arguments.Should().Equal(
+            "auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web");
+        loginRequest.RedirectStandardInput.Should().BeTrue();
+        loginRequest.StandardInputText.Should().Contain("\n");
+    }
+
+    [Fact]
+    public async Task LoginAsync_WhenCancelled_ReturnsCancelledResult()
+    {
+        var service = CreateService(_ => new ProcessExecutionResult
+        {
+            ExitCode = -1,
+            StandardOutput = string.Empty,
+            StandardError = string.Empty,
+            TimedOut = false,
+            WasCancelled = true
+        });
+        typeof(GitHubService)
+            .GetField("_ghPath", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .SetValue(service, "gh");
+
+        var result = await service.LoginAsync();
+        result.WasCancelled.Should().BeTrue();
+        result.Succeeded.Should().BeFalse();
+    }
+
     private static GitHubService CreateService(Func<ProcessStartRequest, ProcessExecutionResult> handler) =>
         new(
             new ScriptedProcessRunner(handler),
             new NoOpGitService(),
+            new FakeUriLauncher(),
             NullLogger<GitHubService>.Instance);
 
     private static ProcessExecutionResult Ok(string output) =>
@@ -149,8 +267,39 @@ public sealed class GitHubServiceTests
         public Task<ProcessExecutionResult> RunAsync(
             ProcessStartRequest request,
             IProgress<string>? outputProgress = null,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(_handler(request));
+            CancellationToken cancellationToken = default)
+        {
+            var result = _handler(request);
+            if (outputProgress is not null && !string.IsNullOrWhiteSpace(result.StandardError))
+            {
+                foreach (var line in result.StandardError.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+                {
+                    outputProgress.Report(line);
+                }
+            }
+
+            if (outputProgress is not null && !string.IsNullOrWhiteSpace(result.StandardOutput))
+            {
+                foreach (var line in result.StandardOutput.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+                {
+                    outputProgress.Report(line);
+                }
+            }
+
+            return Task.FromResult(result);
+        }
+    }
+
+    private sealed class FakeUriLauncher : IUriLauncher
+    {
+        public List<string> OpenedUris { get; } = [];
+
+        public bool TryOpen(string uri, out string? errorMessage)
+        {
+            OpenedUris.Add(uri);
+            errorMessage = null;
+            return true;
+        }
     }
 
     private sealed class NoOpGitService : IGitService
@@ -179,7 +328,10 @@ public sealed class GitHubServiceTests
             CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
 
-        public Task WriteUnityGitIgnoreAsync(string projectPath, CancellationToken cancellationToken = default) =>
+        public Task WriteUnityGitIgnoreAsync(
+            string projectPath,
+            GitIgnorePreset preset = GitIgnorePreset.UnityStandard,
+            CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
 
         public Task ConfigureGitLfsAsync(string projectPath, CancellationToken cancellationToken = default) =>

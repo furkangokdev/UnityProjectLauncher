@@ -18,7 +18,7 @@ public sealed class GitHubAuthenticationService : IGitHubAuthenticationService
     public Task<string?> GetAuthenticatedUserAsync(CancellationToken cancellationToken = default) =>
         _gitHubService.GetAuthenticatedUserAsync(cancellationToken);
 
-    public Task<bool> LoginAsync(
+    public Task<GitHubLoginResult> LoginAsync(
         IProgress<string>? outputProgress = null,
         CancellationToken cancellationToken = default) =>
         _gitHubService.LoginAsync(outputProgress, cancellationToken);

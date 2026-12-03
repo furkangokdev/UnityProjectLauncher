@@ -19,6 +19,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<IProjectHistoryService, ProjectHistoryService>();
         services.AddSingleton<IProcessRunner, ProcessRunner>();
+        services.AddSingleton<IUriLauncher, SystemUriLauncher>();
 
         services.AddSingleton<UnityHubDiscovery>();
         services.AddSingleton<UnityCommonPathDiscovery>();

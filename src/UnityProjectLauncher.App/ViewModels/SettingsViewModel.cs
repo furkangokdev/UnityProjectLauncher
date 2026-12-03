@@ -2,8 +2,10 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using UnityProjectLauncher.App.Services;
 using UnityProjectLauncher.Core.Abstractions;
 using UnityProjectLauncher.Core.Models;
+using UnityProjectLauncher.Core.Projects;
 using UnityProjectLauncher.Core.Unity;
 
 namespace UnityProjectLauncher.App.ViewModels;
@@ -13,22 +15,30 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly IThemeService _themeService;
     private readonly IUnityInstallationService _unityInstallationService;
     private readonly ISettingsService _settingsService;
+    private readonly IFileDialogService _fileDialogService;
+    private readonly IExternalApplicationService _externalApplicationService;
     private readonly ILogger<SettingsViewModel> _logger;
     private bool _suppressDefaultPersistence;
+    private bool _suppressPreferencePersistence;
 
     public SettingsViewModel(
         IThemeService themeService,
         IUnityInstallationService unityInstallationService,
         ISettingsService settingsService,
+        IFileDialogService fileDialogService,
+        IExternalApplicationService externalApplicationService,
         ILogger<SettingsViewModel> logger)
     {
         _themeService = themeService;
         _unityInstallationService = unityInstallationService;
         _settingsService = settingsService;
+        _fileDialogService = fileDialogService;
+        _externalApplicationService = externalApplicationService;
         _logger = logger;
         _isDarkTheme = themeService.CurrentTheme == AppTheme.Dark;
         _activeThemeSummary = BuildSummary(themeService.CurrentTheme);
         _themeService.ThemeChanged += OnThemeChanged;
+        LoadPreferencesFromSettings();
     }
 
     public string Title => "Settings";
@@ -38,6 +48,13 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public bool IsLightTheme => !IsDarkTheme;
 
     public ObservableCollection<UnityInstallationItemViewModel> AvailableEditors { get; } = [];
+
+    public IReadOnlyList<GitIgnorePreset> GitIgnorePresets { get; } =
+    [
+        GitIgnorePreset.UnityStandard,
+        GitIgnorePreset.UnityMinimal,
+        GitIgnorePreset.UnityWithVisualStudio
+    ];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLightTheme))]
@@ -55,6 +72,30 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _hasAvailableEditors;
+
+    [ObservableProperty]
+    private string _defaultGitHubFolder = string.Empty;
+
+    [ObservableProperty]
+    private bool _openFolderAfterCreate = true;
+
+    [ObservableProperty]
+    private bool _openUnityAfterCreate;
+
+    [ObservableProperty]
+    private bool _openRiderAfterCreate;
+
+    [ObservableProperty]
+    private bool _openCursorAfterCreate;
+
+    [ObservableProperty]
+    private bool _openGitHubAfterCreate;
+
+    [ObservableProperty]
+    private GitIgnorePreset _preferredGitIgnorePreset = GitIgnorePreset.UnityStandard;
+
+    [ObservableProperty]
+    private bool _enableGitLfsByDefault;
 
     partial void OnIsDarkThemeChanged(bool value)
     {
@@ -79,6 +120,70 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _ = PersistDefaultEditorAsync(value);
     }
 
+    partial void OnDefaultGitHubFolderChanged(string value)
+    {
+        if (!_suppressPreferencePersistence)
+        {
+            _ = PersistPreferencesAsync();
+        }
+    }
+
+    partial void OnOpenFolderAfterCreateChanged(bool value)
+    {
+        if (!_suppressPreferencePersistence)
+        {
+            _ = PersistPreferencesAsync();
+        }
+    }
+
+    partial void OnOpenUnityAfterCreateChanged(bool value)
+    {
+        if (!_suppressPreferencePersistence)
+        {
+            _ = PersistPreferencesAsync();
+        }
+    }
+
+    partial void OnOpenRiderAfterCreateChanged(bool value)
+    {
+        if (!_suppressPreferencePersistence)
+        {
+            _ = PersistPreferencesAsync();
+        }
+    }
+
+    partial void OnOpenCursorAfterCreateChanged(bool value)
+    {
+        if (!_suppressPreferencePersistence)
+        {
+            _ = PersistPreferencesAsync();
+        }
+    }
+
+    partial void OnOpenGitHubAfterCreateChanged(bool value)
+    {
+        if (!_suppressPreferencePersistence)
+        {
+            _ = PersistPreferencesAsync();
+        }
+    }
+
+    partial void OnPreferredGitIgnorePresetChanged(GitIgnorePreset value)
+    {
+        if (!_suppressPreferencePersistence)
+        {
+            _ = PersistPreferencesAsync();
+        }
+    }
+
+    partial void OnEnableGitLfsByDefaultChanged(bool value)
+    {
+        if (!_suppressPreferencePersistence)
+        {
+            _ = PersistPreferencesAsync();
+        }
+    }
+
     [RelayCommand]
     private Task UseLightThemeAsync()
     {
@@ -101,10 +206,36 @@ public sealed partial class SettingsViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void BrowseGitHubFolder()
+    {
+        var selected = _fileDialogService.BrowseForFolder(DefaultGitHubFolder);
+        if (!string.IsNullOrWhiteSpace(selected))
+        {
+            DefaultGitHubFolder = selected;
+        }
+    }
+
+    [RelayCommand]
+    private void ResetGitHubFolder()
+    {
+        DefaultGitHubFolder = ProjectPaths.GetDefaultGitHubProjectsFolder();
+    }
+
+    [RelayCommand]
+    private void CheckForUpdates() =>
+        _externalApplicationService.OpenUrl("https://github.com/gokfurkan/UnityProjectLauncher/releases");
+
+    [RelayCommand]
+    private void OpenWingetDocs() =>
+        _externalApplicationService.OpenUrl("https://learn.microsoft.com/windows/package-manager/winget/");
+
+    [RelayCommand]
     private async Task LoadEditorsAsync()
     {
         try
         {
+            LoadPreferencesFromSettings();
+
             var installations = await _unityInstallationService.DetectInstalledEditorsAsync();
             var available = installations
                 .Where(i => i.Availability == UnityAvailabilityStatus.Available)
@@ -138,6 +269,48 @@ public sealed partial class SettingsViewModel : ViewModelBase
         finally
         {
             _suppressDefaultPersistence = false;
+        }
+    }
+
+    private void LoadPreferencesFromSettings()
+    {
+        _suppressPreferencePersistence = true;
+        try
+        {
+            var settings = _settingsService.Settings;
+            DefaultGitHubFolder = ProjectPaths.ResolveGitHubProjectsFolder(settings.LastGitHubProjectLocation);
+            OpenFolderAfterCreate = settings.OpenFolderAfterCreate;
+            OpenUnityAfterCreate = settings.OpenUnityAfterCreate;
+            OpenRiderAfterCreate = settings.OpenRiderAfterCreate;
+            OpenCursorAfterCreate = settings.OpenCursorAfterCreate;
+            OpenGitHubAfterCreate = settings.OpenGitHubAfterCreate;
+            PreferredGitIgnorePreset = settings.PreferredGitIgnorePreset;
+            EnableGitLfsByDefault = settings.EnableGitLfsByDefault;
+        }
+        finally
+        {
+            _suppressPreferencePersistence = false;
+        }
+    }
+
+    private async Task PersistPreferencesAsync()
+    {
+        try
+        {
+            var settings = _settingsService.Settings;
+            settings.LastGitHubProjectLocation = ProjectPaths.ResolveGitHubProjectsFolder(DefaultGitHubFolder);
+            settings.OpenFolderAfterCreate = OpenFolderAfterCreate;
+            settings.OpenUnityAfterCreate = OpenUnityAfterCreate;
+            settings.OpenRiderAfterCreate = OpenRiderAfterCreate;
+            settings.OpenCursorAfterCreate = OpenCursorAfterCreate;
+            settings.OpenGitHubAfterCreate = OpenGitHubAfterCreate;
+            settings.PreferredGitIgnorePreset = PreferredGitIgnorePreset;
+            settings.EnableGitLfsByDefault = EnableGitLfsByDefault;
+            await _settingsService.SaveAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to persist settings preferences.");
         }
     }
 

@@ -64,12 +64,8 @@ internal sealed class GitHubCliExecutor
 
         if (!result.Succeeded)
         {
-            var detail = string.IsNullOrWhiteSpace(result.StandardError)
-                ? result.StandardOutput
-                : result.StandardError;
             _logger.LogWarning("{Operation} failed with exit {ExitCode}", operation, result.ExitCode);
-            throw new InvalidOperationException(
-                $"{operation} failed (exit {result.ExitCode}): {ProcessLogRedactor.Redact(detail).Trim()}");
+            throw new InvalidOperationException(GitHubService.FormatGhFailureMessage(operation, result));
         }
     }
 }

@@ -32,6 +32,7 @@ public sealed partial class NewProjectWizardViewModel : ViewModelBase
     private bool _namespaceManuallyEdited;
     private bool _repositoryNameManuallyEdited;
     private CancellationTokenSource? _creationCts;
+    private CancellationTokenSource? _signInCts;
 
     public event EventHandler? ExitRequested;
 
@@ -91,6 +92,14 @@ public sealed partial class NewProjectWizardViewModel : ViewModelBase
     [ObservableProperty] private string _defaultBranch = "main";
     [ObservableProperty] private bool _initializeWithReadme;
     [ObservableProperty] private bool _enableGitLfs;
+    [ObservableProperty] private GitIgnorePreset _gitIgnorePreset = GitIgnorePreset.UnityStandard;
+
+    public IReadOnlyList<GitIgnorePreset> GitIgnorePresets { get; } =
+    [
+        GitIgnorePreset.UnityStandard,
+        GitIgnorePreset.UnityMinimal,
+        GitIgnorePreset.UnityWithVisualStudio
+    ];
     [ObservableProperty] private string? _gitStatusMessage;
     [ObservableProperty] private string? _gitHubStatusMessage;
     [ObservableProperty] private string? _authenticatedGitHubUser;
@@ -98,6 +107,10 @@ public sealed partial class NewProjectWizardViewModel : ViewModelBase
     [ObservableProperty] private bool _isGitHubCliAvailable;
     [ObservableProperty] private bool _isGitHubAuthenticated;
     [ObservableProperty] private bool _isGitLfsAvailable;
+    [ObservableProperty] private bool _isAuthenticating;
+    [ObservableProperty] private string? _authenticationInstruction;
+    [ObservableProperty] private string? _deviceCode;
+    [ObservableProperty] private string? _verificationUrl;
     [ObservableProperty] private string? _validationMessage;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _isCreating;
@@ -132,6 +145,10 @@ public sealed partial class NewProjectWizardViewModel : ViewModelBase
     public bool CanCreate => CurrentStep == WizardStep.Review && !IsBusy;
     public bool CanCancelCreation => IsCreating;
     public bool ShowGitHubOptions => EnableGitHub;
+    public bool CanSignInGitHub => IsGitHubCliAvailable && !IsAuthenticating && !IsBusy;
+    public bool CanCancelSignIn => IsAuthenticating;
+    public bool ShowDeviceCode => !string.IsNullOrWhiteSpace(DeviceCode);
+    public bool ShowVerificationUrl => !string.IsNullOrWhiteSpace(VerificationUrl);
 
     public bool IsPublicRepository
     {
@@ -223,7 +240,30 @@ public sealed partial class NewProjectWizardViewModel : ViewModelBase
     }
 
     partial void OnCurrentStepChanged(WizardStep value) => NotifyStepProperties();
-    partial void OnIsBusyChanged(bool value) => NotifyStepProperties();
+    partial void OnIsBusyChanged(bool value)
+    {
+        NotifyStepProperties();
+        OnPropertyChanged(nameof(CanSignInGitHub));
+        SignInGitHubCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIsAuthenticatingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanSignInGitHub));
+        OnPropertyChanged(nameof(CanCancelSignIn));
+        SignInGitHubCommand.NotifyCanExecuteChanged();
+        CancelSignInCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIsGitHubCliAvailableChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanSignInGitHub));
+        SignInGitHubCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnDeviceCodeChanged(string? value) => OnPropertyChanged(nameof(ShowDeviceCode));
+
+    partial void OnVerificationUrlChanged(string? value) => OnPropertyChanged(nameof(ShowVerificationUrl));
     partial void OnIsCreatingChanged(bool value)
     {
         NotifyStepProperties();
@@ -306,6 +346,8 @@ public sealed partial class NewProjectWizardViewModel : ViewModelBase
     partial void OnDefaultBranchChanged(string value) => OnPropertyChanged(nameof(ReviewSummary));
     partial void OnEnableGitLfsChanged(bool value) => OnPropertyChanged(nameof(ReviewSummary));
 
+    partial void OnGitIgnorePresetChanged(GitIgnorePreset value) => OnPropertyChanged(nameof(ReviewSummary));
+
     [RelayCommand]
     private async Task InitializeAsync()
     {
@@ -378,31 +420,113 @@ public sealed partial class NewProjectWizardViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSignInGitHub))]
     private async Task SignInGitHubAsync()
     {
+        if (IsAuthenticating)
+        {
+            return;
+        }
+
+        CancelPendingSignIn();
+        _signInCts = new CancellationTokenSource();
+        var token = _signInCts.Token;
+
+        IsAuthenticating = true;
         IsBusy = true;
         ValidationMessage = null;
+        DeviceCode = null;
+        VerificationUrl = null;
+        AuthenticationInstruction =
+            "Waiting for GitHub authentication. Your browser should open automatically. Enter the one-time code if prompted.";
+
         try
         {
-            var ok = await _gitHubService.LoginAsync(new Progress<string>(line =>
+            var progress = new Progress<string>(line =>
             {
-                Logs.Add(line);
-            }));
-            await RefreshGitEnvironmentAsync();
-            if (!ok)
+                if (string.IsNullOrWhiteSpace(line))
+                {
+                    return;
+                }
+
+                try
+                {
+                    Logs.Add(line);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogDebug(ex, "Unable to append GitHub auth log line.");
+                }
+
+                if (GitHubAuthOutputParser.TryParseDeviceCode(line, out var code) && !string.IsNullOrWhiteSpace(code))
+                {
+                    DeviceCode = code;
+                }
+
+                if (GitHubAuthOutputParser.TryParseVerificationUrl(line, out var url) && !string.IsNullOrWhiteSpace(url))
+                {
+                    VerificationUrl = url;
+                }
+
+                if (line.Contains("browser", StringComparison.OrdinalIgnoreCase)
+                    || line.Contains("one-time", StringComparison.OrdinalIgnoreCase)
+                    || line.Contains("Verification URL", StringComparison.OrdinalIgnoreCase)
+                    || line.Contains("Signed in", StringComparison.OrdinalIgnoreCase))
+                {
+                    GitHubStatusMessage = line;
+                }
+            });
+
+            var result = await _gitHubService.LoginAsync(progress, token);
+            DeviceCode = result.DeviceCode ?? DeviceCode;
+            VerificationUrl = result.VerificationUrl ?? VerificationUrl;
+
+            if (result.WasCancelled)
             {
-                ValidationMessage = "GitHub sign-in did not complete. Install GitHub CLI and try again.";
+                ValidationMessage = null;
+                AuthenticationInstruction = "Sign-in cancelled. You can try again when ready.";
+                GitHubStatusMessage = "GitHub sign-in cancelled.";
+                return;
             }
+
+            if (!result.Succeeded)
+            {
+                ValidationMessage = result.ErrorMessage
+                                    ?? "GitHub sign-in did not complete. Install GitHub CLI and try again.";
+                AuthenticationInstruction = BuildManualAuthInstruction(result);
+                return;
+            }
+
+            AuthenticationInstruction = null;
+            ValidationMessage = null;
+            await RefreshGitEnvironmentAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            ValidationMessage = null;
+            AuthenticationInstruction = "Sign-in cancelled. You can try again when ready.";
+            GitHubStatusMessage = "GitHub sign-in cancelled.";
         }
         catch (Exception ex)
         {
-            ValidationMessage = ex.Message;
+            _logger.LogWarning(ex, "GitHub sign-in failed");
+            ValidationMessage = ProcessLogRedactor.Redact(ex.Message);
+            AuthenticationInstruction =
+                "Sign-in failed. Install or repair GitHub CLI, then retry. If a verification URL is shown, open it manually.";
         }
         finally
         {
+            IsAuthenticating = false;
             IsBusy = false;
+            CancelPendingSignIn();
         }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCancelSignIn))]
+    private void CancelSignIn()
+    {
+        _signInCts?.Cancel();
+        AuthenticationInstruction = "Cancelling GitHub sign-in…";
     }
 
     [RelayCommand]
@@ -980,7 +1104,8 @@ public sealed partial class NewProjectWizardViewModel : ViewModelBase
             Visibility = IsPrivateRepository ? GitHubVisibility.Private : GitHubVisibility.Public,
             DefaultBranch = string.IsNullOrWhiteSpace(DefaultBranch) ? "main" : DefaultBranch.Trim(),
             InitializeWithReadme = InitializeWithReadme,
-            EnableGitLfs = EnableGitLfs
+            EnableGitLfs = EnableGitLfs,
+            GitIgnorePreset = GitIgnorePreset
         };
 
     private void ResetWizardState()
@@ -1004,7 +1129,8 @@ public sealed partial class NewProjectWizardViewModel : ViewModelBase
         IsPrivateRepository = true;
         DefaultBranch = "main";
         InitializeWithReadme = false;
-        EnableGitLfs = false;
+        EnableGitLfs = _settingsService.Settings.EnableGitLfsByDefault;
+        GitIgnorePreset = _settingsService.Settings.PreferredGitIgnorePreset;
         ValidationMessage = null;
         ErrorMessage = null;
         Logs.Clear();
@@ -1014,6 +1140,11 @@ public sealed partial class NewProjectWizardViewModel : ViewModelBase
         GitHubStage = GitHubSetupStage.NotStarted;
         IsBusy = false;
         IsCreating = false;
+        CancelPendingSignIn();
+        IsAuthenticating = false;
+        AuthenticationInstruction = null;
+        DeviceCode = null;
+        VerificationUrl = null;
         CompletedProjectName = string.Empty;
         CompletedUnityVersion = string.Empty;
         CompletedProjectPath = string.Empty;
@@ -1085,5 +1216,33 @@ public sealed partial class NewProjectWizardViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanCancelCreation));
         OnPropertyChanged(nameof(StepTitle));
         OnPropertyChanged(nameof(ShowGitHubOptions));
+        OnPropertyChanged(nameof(CanSignInGitHub));
+    }
+
+    private static string BuildManualAuthInstruction(GitHubLoginResult result)
+    {
+        if (!string.IsNullOrWhiteSpace(result.DeviceCode) && !string.IsNullOrWhiteSpace(result.VerificationUrl))
+        {
+            return $"Open {result.VerificationUrl} and enter code {result.DeviceCode}, then click Refresh.";
+        }
+
+        if (!string.IsNullOrWhiteSpace(result.VerificationUrl))
+        {
+            return $"Open {result.VerificationUrl} in your browser to continue, then click Refresh.";
+        }
+
+        return "Complete authentication in your browser if it opened, then click Refresh. You can also retry Sign in with GitHub.";
+    }
+
+    private void CancelPendingSignIn()
+    {
+        if (_signInCts is null)
+        {
+            return;
+        }
+
+        _signInCts.Cancel();
+        _signInCts.Dispose();
+        _signInCts = null;
     }
 }

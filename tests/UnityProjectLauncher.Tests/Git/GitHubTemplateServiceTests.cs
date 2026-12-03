@@ -132,6 +132,12 @@ public sealed class GitHubTemplateServiceTests
         public bool Available { get; set; } = true;
         public GitHubRepositoryInfo? Existing { get; set; }
 
+        public Task<string?> GetReadmePreviewAsync(
+            string fullName,
+            int maxLines = 40,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<string?>("# Preview");
+
         public Task<IReadOnlyList<GitHubRepositoryInfo>> ListRepositoriesAsync(
             string? search = null,
             CancellationToken cancellationToken = default) =>
@@ -163,10 +169,10 @@ public sealed class GitHubTemplateServiceTests
         public Task<string?> GetAuthenticatedUserAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(User);
 
-        public Task<bool> LoginAsync(
+        public Task<GitHubLoginResult> LoginAsync(
             IProgress<string>? outputProgress = null,
             CancellationToken cancellationToken = default) =>
-            Task.FromResult(true);
+            Task.FromResult(GitHubLoginResult.Success(User ?? "octocat"));
 
         public Task<bool> CheckRepositoryAvailabilityAsync(
             string owner,

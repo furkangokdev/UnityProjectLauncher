@@ -1,5 +1,6 @@
 using FluentAssertions;
 using UnityProjectLauncher.Core.Git;
+using UnityProjectLauncher.Core.Models;
 
 namespace UnityProjectLauncher.Tests.Git;
 
@@ -8,7 +9,7 @@ public sealed class UnityGitIgnoreGeneratorTests
     [Fact]
     public void Generate_ExcludesUnityGeneratedFoldersAndKeepsProjectRoots()
     {
-        var ignore = UnityGitIgnoreGenerator.Generate();
+        var ignore = UnityGitIgnoreGenerator.Generate(GitIgnorePreset.UnityStandard);
 
         ignore.Should().Contain("[Ll]ibrary/");
         ignore.Should().Contain("[Tt]emp/");

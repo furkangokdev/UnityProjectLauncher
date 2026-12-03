@@ -274,11 +274,40 @@
                                        Margin="0,8,0,4" />
                             <TextBlock Text="{Binding GitHubStatusMessage}"
                                        Style="{StaticResource MutedLabelStyle}" />
-                            <Button Content="Sign in with GitHub"
-                                    Style="{StaticResource SecondaryButtonStyle}"
-                                    Margin="0,12,0,0"
-                                    HorizontalAlignment="Left"
-                                    Command="{Binding SignInGitHubCommand}" />
+                            <TextBlock Text="{Binding AuthenticationInstruction}"
+                                       Style="{StaticResource MutedLabelStyle}"
+                                       Margin="0,8,0,0"
+                                       TextWrapping="Wrap"
+                                       Visibility="{Binding AuthenticationInstruction, Converter={StaticResource NullOrEmptyToVisibility}}" />
+                            <TextBlock Text="Authenticating with GitHub…"
+                                       Margin="0,8,0,0"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                       Visibility="{Binding IsAuthenticating, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Margin="0,8,0,0"
+                                       Visibility="{Binding ShowDeviceCode, Converter={StaticResource BoolToVisibility}}"
+                                       Foreground="{DynamicResource PrimaryTextBrush}">
+                                <Run Text="One-time code: " />
+                                <Run Text="{Binding DeviceCode, Mode=OneWay}" FontWeight="SemiBold" />
+                            </TextBlock>
+                            <TextBlock Margin="0,4,0,0"
+                                       TextWrapping="Wrap"
+                                       Style="{StaticResource MutedLabelStyle}"
+                                       Visibility="{Binding ShowVerificationUrl, Converter={StaticResource BoolToVisibility}}">
+                                <Run Text="If the browser did not open, visit " />
+                                <Run Text="{Binding VerificationUrl, Mode=OneWay}" FontWeight="SemiBold" />
+                            </TextBlock>
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <Button Content="Sign in with GitHub"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        HorizontalAlignment="Left"
+                                        Command="{Binding SignInGitHubCommand}" />
+                                <Button Content="Cancel sign-in"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Margin="8,0,0,0"
+                                        Command="{Binding CancelSignInCommand}"
+                                        Visibility="{Binding CanCancelSignIn, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 
@@ -327,6 +356,12 @@
                                   IsChecked="{Binding InitializeWithReadme}"
                                   Margin="0,0,0,8"
                                   Foreground="{DynamicResource PrimaryTextBrush}" />
+                        <TextBlock Text=".gitignore preset" Style="{StaticResource SectionLabelStyle}" />
+                        <ComboBox ItemsSource="{Binding GitIgnorePresets}"
+                                  SelectedItem="{Binding GitIgnorePreset}"
+                                  Margin="0,0,0,12"
+                                  MinHeight="32"
+                                  Padding="8,4" />
                         <CheckBox Content="Enable Git LFS for large assets"
                                   IsChecked="{Binding EnableGitLfs}"
                                   Foreground="{DynamicResource PrimaryTextBrush}" />

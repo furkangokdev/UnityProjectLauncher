@@ -323,7 +323,10 @@ public sealed class GitHubSetupServiceTests
             CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
 
-        public Task WriteUnityGitIgnoreAsync(string projectPath, CancellationToken cancellationToken = default) =>
+        public Task WriteUnityGitIgnoreAsync(
+            string projectPath,
+            GitIgnorePreset preset = GitIgnorePreset.UnityStandard,
+            CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
 
         public Task ConfigureGitLfsAsync(string projectPath, CancellationToken cancellationToken = default) =>
@@ -375,10 +378,10 @@ public sealed class GitHubSetupServiceTests
         public Task<string?> GetAuthenticatedUserAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(Environment.AuthenticatedUser);
 
-        public Task<bool> LoginAsync(
+        public Task<GitHubLoginResult> LoginAsync(
             IProgress<string>? outputProgress = null,
             CancellationToken cancellationToken = default) =>
-            Task.FromResult(false);
+            Task.FromResult(GitHubLoginResult.Failed("not authenticated"));
 
         public Task<bool> CheckRepositoryAvailabilityAsync(
             string owner,

@@ -130,14 +130,20 @@ public sealed class GitHubProjectWorkflowServiceTests
         public Task<string?> GetAuthenticatedUserAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(Environment.AuthenticatedUser);
 
-        public Task<bool> LoginAsync(
+        public Task<GitHubLoginResult> LoginAsync(
             IProgress<string>? outputProgress = null,
             CancellationToken cancellationToken = default) =>
-            Task.FromResult(true);
+            Task.FromResult(GitHubLoginResult.Success(Environment.AuthenticatedUser ?? "octocat"));
     }
 
     private sealed class FakeRepos : IGitHubRepositoryService
     {
+        public Task<string?> GetReadmePreviewAsync(
+            string fullName,
+            int maxLines = 40,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<string?>("# Preview");
+
         public Task<IReadOnlyList<GitHubRepositoryInfo>> ListRepositoriesAsync(
             string? search = null,
             CancellationToken cancellationToken = default) =>
@@ -268,7 +274,10 @@ public sealed class GitHubProjectWorkflowServiceTests
             CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
 
-        public Task WriteUnityGitIgnoreAsync(string projectPath, CancellationToken cancellationToken = default) =>
+        public Task WriteUnityGitIgnoreAsync(
+            string projectPath,
+            GitIgnorePreset preset = GitIgnorePreset.UnityStandard,
+            CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
 
         public Task ConfigureGitLfsAsync(string projectPath, CancellationToken cancellationToken = default) =>

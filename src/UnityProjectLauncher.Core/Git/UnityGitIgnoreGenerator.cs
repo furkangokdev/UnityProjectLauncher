@@ -1,8 +1,18 @@
+using UnityProjectLauncher.Core.Models;
+
 namespace UnityProjectLauncher.Core.Git;
 
 public static class UnityGitIgnoreGenerator
 {
-    public static string Generate() =>
+    public static string Generate(GitIgnorePreset preset = GitIgnorePreset.UnityStandard) =>
+        preset switch
+        {
+            GitIgnorePreset.UnityMinimal => Minimal,
+            GitIgnorePreset.UnityWithVisualStudio => WithVisualStudio,
+            _ => Standard
+        };
+
+    private static readonly string Standard = Normalize(
         """
         # Unity generated
         [Ll]ibrary/
@@ -67,5 +77,61 @@ public static class UnityGitIgnoreGenerator
         .DS_Store
         Thumbs.db
         Desktop.ini
-        """.Replace("\r\n", "\n").Trim() + "\n";
+        """);
+
+    private static readonly string Minimal = Normalize(
+        """
+        # Minimal Unity ignore
+        [Ll]ibrary/
+        [Tt]emp/
+        [Oo]bj/
+        [Bb]uild/
+        [Bb]uilds/
+        [Ll]ogs/
+        [Uu]ser[Ss]ettings/
+        *.csproj
+        *.sln
+        .vs/
+        .idea/
+        .DS_Store
+        Thumbs.db
+        """);
+
+    private static readonly string WithVisualStudio = Normalize(
+        """
+        # Unity + Visual Studio focused ignore
+        [Ll]ibrary/
+        [Tt]emp/
+        [Oo]bj/
+        [Bb]uild/
+        [Bb]uilds/
+        [Ll]ogs/
+        [Uu]ser[Ss]ettings/
+        [Mm]emoryCaptures/
+        [Rr]ecordings/
+
+        .vs/
+        *.csproj
+        *.unityproj
+        *.sln
+        *.suo
+        *.user
+        *.userosscache
+        *.sln.docstates
+        *.VC.db
+        *.pdb
+        *.mdb
+
+        *.apk
+        *.aab
+        *.unitypackage
+        *.app
+
+        .DS_Store
+        Thumbs.db
+        Desktop.ini
+        """);
+
+    private static string Normalize(string value) =>
+        value.Replace("\r\n", "\n").Trim() + "\n";
 }

@@ -19,6 +19,12 @@
     <Color x:Key="ControlBackgroundColor">#FF18181A</Color>
     <Color x:Key="ControlHoverColor">#FF222226</Color>
     <Color x:Key="FocusColor">#FF5B7CFA</Color>
+    <Color x:Key="SuccessColor">#FF3DDC97</Color>
+    <Color x:Key="SuccessMutedColor">#1A3DDC97</Color>
+    <Color x:Key="DangerColor">#FFFF6B6B</Color>
+    <Color x:Key="DangerMutedColor">#1AFF6B6B</Color>
+    <Color x:Key="WarningColor">#FFFFB020</Color>
+    <Color x:Key="WarningMutedColor">#1AFFB020</Color>
 
     <SolidColorBrush x:Key="WindowBackgroundBrush" Color="{StaticResource WindowBackgroundColor}" />
     <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="{StaticResource SidebarBackgroundColor}" />
@@ -38,4 +44,10 @@
     <SolidColorBrush x:Key="ControlBackgroundBrush" Color="{StaticResource ControlBackgroundColor}" />
     <SolidColorBrush x:Key="ControlHoverBrush" Color="{StaticResource ControlHoverColor}" />
     <SolidColorBrush x:Key="FocusBrush" Color="{StaticResource FocusColor}" />
+    <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
+    <SolidColorBrush x:Key="SuccessMutedBrush" Color="{StaticResource SuccessMutedColor}" />
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+    <SolidColorBrush x:Key="DangerMutedBrush" Color="{StaticResource DangerMutedColor}" />
+    <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
+    <SolidColorBrush x:Key="WarningMutedBrush" Color="{StaticResource WarningMutedColor}" />
 </ResourceDictionary>

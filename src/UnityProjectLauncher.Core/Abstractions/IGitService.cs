@@ -25,6 +25,7 @@ public interface IGitService
 
     Task WriteUnityGitIgnoreAsync(
         string projectPath,
+        GitIgnorePreset preset = GitIgnorePreset.UnityStandard,
         CancellationToken cancellationToken = default);
 
     Task ConfigureGitLfsAsync(

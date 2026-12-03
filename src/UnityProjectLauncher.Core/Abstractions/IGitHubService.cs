@@ -8,7 +8,7 @@ public interface IGitHubService
 
     Task<string?> GetAuthenticatedUserAsync(CancellationToken cancellationToken = default);
 
-    Task<bool> LoginAsync(
+    Task<GitHubLoginResult> LoginAsync(
         IProgress<string>? outputProgress = null,
         CancellationToken cancellationToken = default);
 

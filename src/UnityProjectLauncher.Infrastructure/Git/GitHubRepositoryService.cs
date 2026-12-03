@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using UnityProjectLauncher.Core.Abstractions;
@@ -9,6 +10,7 @@ public sealed class GitHubRepositoryService : IGitHubRepositoryService
 {
     private readonly GitHubCliExecutor _cli;
     private readonly IGitHubService _gitHubService;
+    private readonly ILogger<GitHubRepositoryService> _logger;
 
     public GitHubRepositoryService(
         IProcessRunner processRunner,
@@ -17,6 +19,46 @@ public sealed class GitHubRepositoryService : IGitHubRepositoryService
     {
         _cli = new GitHubCliExecutor(processRunner, logger);
         _gitHubService = gitHubService;
+        _logger = logger;
+    }
+
+    public async Task<string?> GetReadmePreviewAsync(
+        string fullName,
+        int maxLines = 40,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(fullName))
+        {
+            return null;
+        }
+
+        var result = await _cli.RunAsync(
+            ["api", $"repos/{fullName.Trim()}/readme", "--jq", ".content"],
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        if (!result.Succeeded || string.IsNullOrWhiteSpace(result.StandardOutput))
+        {
+            return null;
+        }
+
+        try
+        {
+            var base64 = result.StandardOutput.Trim().Replace("\n", string.Empty).Replace("\r", string.Empty);
+            var bytes = Convert.FromBase64String(base64);
+            var text = Encoding.UTF8.GetString(bytes);
+            var lines = text.Replace("\r\n", "\n").Split('\n');
+            if (lines.Length <= maxLines)
+            {
+                return text.Trim();
+            }
+
+            return string.Join('\n', lines.Take(maxLines)).Trim() + "\n…";
+        }
+        catch (Exception ex) when (ex is FormatException or DecoderFallbackException)
+        {
+            _logger.LogDebug(ex, "Unable to decode README for {Repository}", fullName);
+            return null;
+        }
     }
 
     public async Task<IReadOnlyList<GitHubRepositoryInfo>> ListRepositoriesAsync(
@@ -57,9 +99,17 @@ public sealed class GitHubRepositoryService : IGitHubRepositoryService
             owners.Add(user);
         }
 
+        // Prefer organizations where the user can create repositories.
         var orgs = await _cli.RunAsync(
-            ["api", "user/orgs", "--jq", ".[].login"],
+            ["api", "user/memberships/orgs?per_page=100", "--jq", ".[].organization.login"],
             cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        if (!orgs.Succeeded)
+        {
+            orgs = await _cli.RunAsync(
+                ["api", "user/orgs", "--jq", ".[].login"],
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
 
         if (orgs.Succeeded && !string.IsNullOrWhiteSpace(orgs.StandardOutput))
         {
@@ -67,7 +117,8 @@ public sealed class GitHubRepositoryService : IGitHubRepositoryService
                 orgs.StandardOutput
                     .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     .Where(o => !string.IsNullOrWhiteSpace(o) &&
-                                !owners.Contains(o, StringComparer.OrdinalIgnoreCase)));
+                                !owners.Contains(o, StringComparer.OrdinalIgnoreCase))
+                    .OrderBy(o => o, StringComparer.OrdinalIgnoreCase));
         }
 
         return owners;
